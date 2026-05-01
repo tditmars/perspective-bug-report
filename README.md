@@ -99,17 +99,11 @@ Multi-batch output:
 ```
 
 ```text
-Single-batch output from Perspective:
+Single-batch output:
 {'Identifier': 'A', 'Value': null, 'Date': null}
 {'Identifier': 'B', 'Value': 5, 'Date': null}
 {'Identifier': 'C', 'Value': null, 'Date': 1749945600000}
 ```
-
-In other words:
-
-- `Int32` null in the first batch is returned as `0`
-- `DateDay` nulls are returned as `-1000`
-- The same values are preserved as `null` when the input is encoded as one record batch
 
 The incorrect values are visible in the console output from `view.to_json()`.
 
@@ -130,3 +124,5 @@ I originally encountered this while working on an application using the Perspect
 A workaround is to consolidate the Arrow data into a single batch before serialization. In PyArrow, calling something like `table.combine_chunks()` before writing the IPC stream avoids the issue. However, that requires an additional copy and is expensive for large datasets.
 
 Question: is loading multi-batch Arrow IPC streams expected to be supported by `client.table()`? If so, this appears to be a null-handling bug across record batch boundaries.
+
+Link to Issue: https://github.com/perspective-dev/perspective/issues/3169
