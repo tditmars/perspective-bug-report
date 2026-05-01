@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script type="module">
+        import perspective from "@perspective-dev/client/dist/esm/perspective.inline.js";
+        import * as arrow from "apache-arrow";
+
+        const { vectorFromArray, Int32, Utf8, DateDay, RecordBatch, Table, tableToIPC } = arrow;
+
+        // 3 single-row batches
+        const b0 = new RecordBatch({
+            Identifier: vectorFromArray(["A"], new Utf8()),
+            Value: vectorFromArray([null], new Int32()),
+            Date: vectorFromArray([null], new DateDay()),
+        });
+        const b1 = new RecordBatch({
+            Identifier: vectorFromArray(["B"], new Utf8()),
+            Value: vectorFromArray([5], new Int32()),
+            Date: vectorFromArray([null], new DateDay()),
+        });
+        const b2 = new RecordBatch({
+            Identifier: vectorFromArray(["C"], new Utf8()),
+            Value: vectorFromArray([null], new Int32()),
+            Date: vectorFromArray([new Date("2025-06-15")], new DateDay()),
+        });
+
+        const arrowTable = new Table([b0, b1, b2]);
+        const inputValue = [...arrowTable.getChild("Value")];
+        const inputDate = [...arrowTable.getChild("Date")];
+        console.log("Input Values:", inputValue);
+        console.log("Input Dates:", inputDate);
+        // Expected Values: [null, 5, null]
+        // Expected Dates: [null, null, 2025-06-15]
+
+        const client = await perspective.worker();
+
+        // Case 1: Mutli-batch
+        const ipcMulti = tableToIPC(arrowTable, "stream");
+        const pTableMulti = await client.table(ipcMulti.buffer);
+        const viewMulti = await pTableMulti.view();
+        const outputMulti = await viewMulti.to_json();
+        console.log("Multi-batch output:", outputMulti);
+
+        // Case 2: Single batch
+        const singleBatch = new RecordBatch({
+            Identifier: vectorFromArray(["A", "B", "C"], new Utf8()),
+            Value: vectorFromArray([null, 5, null], new Int32()),
+            Date: vectorFromArray([null, null, new Date("2025-06-15")], new DateDay()),
+        });
+        const singleTable = new Table([singleBatch]);
+        const ipcSingle = tableToIPC(singleTable, "stream");
+        const pTableSingle = await client.table(ipcSingle.buffer);
+        const viewSingle = await pTableSingle.view();
+        const outputSingle = await viewSingle.to_json();
+        console.log("Single-batch output:", outputSingle);
+
+        document.body.textContent = JSON.stringify({
+            input: { Value: inputValue, Date: inputDate },
+            "multi-batch output (unexpected)": outputMulti,
+            "single-batch output (OK)": outputSingle,
+        }, null, 2);
+    </script>
+</head>
+<body>Loading...</body>
+</html>

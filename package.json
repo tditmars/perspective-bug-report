@@ -1,0 +1,17 @@
+{
+  "name": "perspective-multibatch-null-repro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@perspective-dev/client": "4.4.1",
+    "apache-arrow": "21.1.0"
+  },
+  "devDependencies": {
+    "vite": "5.4.11"
+  }
+}
